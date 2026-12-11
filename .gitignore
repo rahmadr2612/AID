@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+!.env.example
+*.duckdb
+*.wal
+data/bronze/*
+data/silver/*
+data/gold/*
+data/raw/
+logs/
+

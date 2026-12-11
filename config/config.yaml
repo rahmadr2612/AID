@@ -1,0 +1,7 @@
+source_file: data/raw/study_case.xlsx
+database_file: data/warehouse.duckdb
+lookback_days: 7
+sla_minutes: 120
+amount_min: 0.01
+accepted_currency: [IDR, USD]
+
