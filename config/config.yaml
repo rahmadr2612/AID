@@ -1,4 +1,7 @@
-source_file: data/raw/study_case.xlsx
+source_dir: data/raw
+# Set source_file to a relative or absolute path to select a specific workbook.
+# Leave null to auto-select the only .xlsx/.xlsm workbook in source_dir.
+source_file: null
 database_file: data/warehouse.duckdb
 lookback_days: 7
 sla_minutes: 120

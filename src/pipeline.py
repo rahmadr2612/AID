@@ -124,6 +124,40 @@ def _read_state(database: Path) -> dict:
     return state
 
 
+def _resolve_source(root: Path, config: dict, source: Path | str | None = None) -> Path:
+    """Resolve an explicit workbook or discover the only workbook in source_dir."""
+    if source is not None:
+        return Path(source).resolve()
+
+    configured_file = config.get("source_file")
+    if configured_file:
+        path = Path(configured_file)
+        return (path if path.is_absolute() else root / path).resolve()
+
+    source_dir = Path(config.get("source_dir", "data/raw"))
+    source_dir = source_dir if source_dir.is_absolute() else root / source_dir
+    source_dir = source_dir.resolve()
+    candidates = sorted(
+        path for path in source_dir.iterdir()
+        if path.is_file()
+        and path.suffix.lower() in {".xlsx", ".xlsm"}
+        and not path.name.startswith("~$")
+    ) if source_dir.is_dir() else []
+
+    if not candidates:
+        raise FileNotFoundError(
+            f"No Excel workbook found in {source_dir}. Place one .xlsx/.xlsm file there "
+            "or set source_file in config/config.yaml."
+        )
+    if len(candidates) > 1:
+        names = ", ".join(path.name for path in candidates)
+        raise ValueError(
+            f"Multiple Excel workbooks found in {source_dir}: {names}. "
+            "Set source_file in config/config.yaml to choose one."
+        )
+    return candidates[0]
+
+
 def _upsert_sql(table: str, columns: list[str], key: str) -> str:
     updates = ", ".join(f'"{col}"=excluded."{col}"' for col in columns if col != key)
     return f'INSERT INTO {table} BY NAME SELECT * FROM incoming ON CONFLICT("{key}") DO UPDATE SET {updates}'
@@ -133,7 +167,7 @@ def _run(source: Path | str | None = None, root: Path | str | None = None, run_i
     root = Path(root or ROOT).resolve()
     config_path = root / "config/config.yaml"
     config = yaml.safe_load(config_path.read_text(encoding="utf-8")) if config_path.exists() else {}
-    source = Path(source or root / config.get("source_file", "data/raw/study_case.xlsx")).resolve()
+    source = _resolve_source(root, config, source)
     database = root / config.get("database_file", "data/warehouse.duckdb")
     lookback_days = int(config.get("lookback_days", 7))
     amount_min = Decimal(str(config.get("amount_min", "0.01")))
@@ -425,7 +459,7 @@ def run(source: Path | str | None = None, root: Path | str | None = None) -> dic
     except Exception as exc:
         failure = {
             "run_id": run_id, "failed_at": datetime.now(timezone.utc).isoformat(),
-            "source_file": Path(source or resolved_root / "data/raw/study_case.xlsx").name,
+            "source_file": Path(source).name if source is not None else None,
             "success": False, "error_type": type(exc).__name__, "error_message": str(exc),
         }
         try:

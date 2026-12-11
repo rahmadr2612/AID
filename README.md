@@ -14,8 +14,11 @@ Python 3.10+ recommended.
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+# Place one .xlsx/.xlsm workbook in data/raw, then run:
 python -m src.pipeline
 ```
+
+The workbook is intentionally excluded from Git. By default the pipeline discovers the only `.xlsx` or `.xlsm` file in `data/raw/`; its filename can be anything. If that directory contains multiple workbooks, set `source_file` in `config/config.yaml` to the relative or absolute path of the one to process. The pipeline creates its Bronze, Silver, and Gold output directories on its first run.
 
 ## Operations dashboard
 

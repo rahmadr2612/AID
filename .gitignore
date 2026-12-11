@@ -9,6 +9,7 @@ __pycache__/
 data/bronze/*
 data/silver/*
 data/gold/*
-data/raw/
+data/raw/*
+!data/raw/.gitkeep
 logs/
 
